@@ -89,6 +89,13 @@ docker compose up -d
 # docker compose --profile geo up -d   # Adds self-hosted OSRM (needs data/osrm/region.osrm)
 ```
 
+### Verified OS Setup Notes
+| OS | Backend / ML / Tests | Frontend (`apps/web`) | Notes |
+| :--- | :---: | :---: | :--- |
+| **Windows (PowerShell 5.1)** | Verified (Python 3.10.5, 82 tests) | Verified (Node 26, Next.js 15 build) | Use `$env:PYTHONPATH="backend"; python -m app.db.seed` instead of bash `PYTHONPATH=backend ...`; run `.\scripts\dev.ps1` helper tasks. |
+| **Linux (Ubuntu CI)** | Verified (Python 3.10, Ruff + pytest) | Verified (Node 22, typecheck + build) | Runs automatically on every push/PR in `.github/workflows/ci.yml`. |
+| **macOS** | Community check welcome | Community check welcome | Use standard bash quickstart above; open an issue if you hit platform-specific steps. |
+
 ---
 
 ## Repository Structure
