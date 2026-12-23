@@ -16,6 +16,8 @@ venv/
 .ruff_cache/
 htmlcov/
 .coverage
+coverage.xml
+pytest-output.txt
 *.egg-info/
 dist/
 build/

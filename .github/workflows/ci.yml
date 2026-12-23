@@ -50,8 +50,16 @@ jobs:
       - name: Run Ruff linter
         run: ruff check backend agents ml rag simulators integrations tests
 
-      - name: Run Pytest suite
-        run: pytest
+      - name: Run Pytest suite with coverage
+        run: |
+          set -o pipefail
+          pytest --cov --cov-report=term-missing:skip-covered --cov-report=xml:coverage.xml --cov-fail-under=85 | tee pytest-output.txt
+          {
+            echo "### Python Test Coverage Summary"
+            echo '```text'
+            sed -n '/tests coverage/,$p' pytest-output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
         env:
           APP_ENV: test
 
