@@ -102,19 +102,20 @@ def update_status_endpoint(
     status_code=status.HTTP_201_CREATED,
     summary="Ingest GPS + cold-chain telemetry and detect anomalies",
 )
-async def ingest_telemetry_endpoint(
+def ingest_telemetry_endpoint(
     shipment_id: str,
     payload: TelemetryIngestRequest,
     current_user: User = Depends(require_roles(UserRole.OPS_ADMIN, UserRole.TRANSPORTER)),
     db: Session = Depends(get_db),
 ) -> TelemetryIngestResponse:
+    # Kept sync so SQLAlchemy I/O executes in FastAPI's threadpool without blocking the loop.
     result = ingest_shipment_telemetry(
         db,
         actor=current_user,
         shipment_id=shipment_id,
         payload=payload,
     )
-    await telemetry_hub.broadcast(
+    telemetry_hub.broadcast_threadsafe(
         current_user.organization_id,
         {
             "event": "shipment.telemetry",

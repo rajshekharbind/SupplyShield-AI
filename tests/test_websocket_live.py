@@ -1,8 +1,16 @@
 """Tests for authenticated, organization-isolated WebSocket live telemetry."""
 
+import asyncio
+import inspect
+import logging
+import threading
+
 import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
+
+from app.api.v1.shipments import ingest_telemetry_endpoint
+from app.services.realtime_hub import TelemetryBroadcastHub
 
 
 def _register(client: TestClient, slug: str, email: str) -> dict:
@@ -89,3 +97,74 @@ def test_websocket_receives_same_org_telemetry_only(client: TestClient) -> None:
         ).status_code
         == 403
     )
+
+
+def test_ingest_telemetry_endpoint_is_sync_threadpool_safe() -> None:
+    assert not inspect.iscoroutinefunction(ingest_telemetry_endpoint)
+
+
+def test_broadcast_threadsafe_delivers_from_worker_thread() -> None:
+    hub = TelemetryBroadcastHub()
+    received: list[dict] = []
+
+    class _FakeWS:
+        async def accept(self) -> None:
+            return None
+
+        async def send_json(self, message: dict) -> None:
+            received.append(message)
+
+    async def _run() -> None:
+        ws = _FakeWS()
+        await hub.connect("org-thread", ws)  # type: ignore[arg-type]
+        scheduled: list[bool] = []
+
+        def _worker() -> None:
+            scheduled.append(hub.broadcast_threadsafe("org-thread", {"event": "ping"}))
+
+        thread = threading.Thread(target=_worker)
+        thread.start()
+        thread.join(timeout=2.0)
+
+        # Yield briefly so the loop runs the scheduled coroutine.
+        await asyncio.sleep(0.05)
+        assert scheduled == [True]
+        assert received == [{"event": "ping"}]
+
+    asyncio.run(_run())
+
+
+def test_broadcast_threadsafe_warns_without_bound_loop(caplog: pytest.LogCaptureFixture) -> None:
+    hub = TelemetryBroadcastHub()
+
+    class _FakeWS:
+        async def send_json(self, _message: dict) -> None:
+            return None
+
+    hub._channels["org-no-loop"].add(_FakeWS())  # type: ignore[arg-type]
+    with caplog.at_level(logging.WARNING):
+        ok = hub.broadcast_threadsafe("org-no-loop", {"event": "dropped"})
+
+    assert ok is False
+    assert "No open ASGI event loop bound" in caplog.text
+
+
+def test_broadcast_logs_and_disconnects_broken_socket(caplog: pytest.LogCaptureFixture) -> None:
+    hub = TelemetryBroadcastHub()
+
+    class _BrokenWS:
+        async def accept(self) -> None:
+            return None
+
+        async def send_json(self, _message: dict) -> None:
+            raise RuntimeError("connection reset")
+
+    async def _run() -> None:
+        ws = _BrokenWS()
+        await hub.connect("org-broken", ws)  # type: ignore[arg-type]
+        with caplog.at_level(logging.WARNING):
+            await hub.broadcast("org-broken", {"event": "test"})
+        assert "org-broken" not in hub._channels
+        assert "Dropping broken WebSocket connection" in caplog.text
+
+    asyncio.run(_run())
