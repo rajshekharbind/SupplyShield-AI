@@ -5,6 +5,8 @@ import { AppShell } from "@/components/AppShell";
 import { DemoDataBadge } from "@/components/DemoDataBadge";
 import { DEMO_WAREHOUSES } from "@/lib/demo-data";
 import type { TempZone } from "@/lib/types";
+import { DateTime } from "@/components/DateTime";
+import { formatInr } from "@/lib/format";
 
 const FILTERS: Array<TempZone | "all"> = ["all", "cool", "chilled", "frozen", "ambient"];
 
@@ -71,10 +73,10 @@ export default function WarehousesPage() {
               </div>
 
               <div className="mt-4 flex items-center justify-between text-[11px] agri-text-secondary">
-                <span>₹{wh.costPerKgDayInr.toFixed(2)} / kg / day</span>
+                <span>{formatInr(wh.costPerKgDayInr, 2)} / kg / day</span>
                 <DemoDataBadge label={wh.dataSource.toUpperCase()} />
               </div>
-              <p className="mt-2 text-[10px] agri-text-muted">Verified at: {wh.verifiedAt}</p>
+              <p className="mt-2 text-[10px] agri-text-muted">Verified at: <DateTime value={wh.verifiedAt} /></p>
             </div>
           );
         })}

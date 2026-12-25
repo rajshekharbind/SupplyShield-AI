@@ -1,5 +1,6 @@
 import { AppShell } from "@/components/AppShell";
 import { DEMO_AUDIT_LOGS } from "@/lib/demo-data";
+import { DateTime } from "@/components/DateTime";
 
 export default function AuditPage() {
   return (
@@ -26,7 +27,7 @@ export default function AuditPage() {
           <tbody>
             {DEMO_AUDIT_LOGS.map((entry) => (
               <tr key={entry.id} className="border-b agri-border/60">
-                <td className="py-3 font-mono text-[11px] agri-text-muted">{entry.timestamp}</td>
+                <td className="py-3 font-mono text-[11px] agri-text-muted"><DateTime value={entry.timestamp} /></td>
                 <td className="py-3 agri-text-primary">{entry.actor}</td>
                 <td className="py-3">
                   <span className="rounded bg-emerald-600/15 px-2 py-0.5 font-mono text-[11px] text-emerald-800 dark:text-emerald-300">

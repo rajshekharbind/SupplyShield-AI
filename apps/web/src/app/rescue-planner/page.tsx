@@ -3,6 +3,7 @@ import { DemoDataBadge } from "@/components/DemoDataBadge";
 import { RiskScorePill } from "@/components/RiskScorePill";
 import { SplitBuyerTable } from "@/components/SplitBuyerTable";
 import { DEMO_BUYER_SPLIT, DEMO_ROUTES } from "@/lib/demo-data";
+import { formatInr } from "@/lib/format";
 
 export default function RescuePlannerPage() {
   return (
@@ -79,7 +80,7 @@ export default function RescuePlannerPage() {
                 <div>
                   <span className="block agri-text-muted">Est. Fuel</span>
                   <span className="font-semibold agri-text-primary">
-                    ₹{route.estimatedFuelCostInr.toLocaleString("en-IN")}
+                    {formatInr(route.estimatedFuelCostInr)}
                   </span>
                 </div>
               </div>

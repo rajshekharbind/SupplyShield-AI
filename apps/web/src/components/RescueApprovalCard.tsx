@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AlertTriangle, CheckCircle2, Eye, XCircle } from "lucide-react";
 import type { RescueOption } from "@/lib/types";
 import { RiskScorePill } from "./RiskScorePill";
+import { formatInr } from "@/lib/format";
 
 interface RescueApprovalCardProps {
   options: RescueOption[];
@@ -59,7 +60,7 @@ export function RescueApprovalCard({
               <p className="mt-1 text-[11px] agri-text-secondary">{opt.summary}</p>
               <div className="mt-2 flex items-center justify-between text-[11px]">
                 <span className="font-semibold agri-text-primary">
-                  Est. ₹{opt.estimatedCostInr.toLocaleString("en-IN")}
+                  Est. {formatInr(opt.estimatedCostInr)}
                 </span>
                 <RiskScorePill level={opt.relativeRisk} />
               </div>

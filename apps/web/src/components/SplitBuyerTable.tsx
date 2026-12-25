@@ -1,6 +1,7 @@
 "use client";
 
 import type { BuyerAllocation } from "@/lib/types";
+import { formatInr } from "@/lib/format";
 
 interface SplitBuyerTableProps {
   allocations: BuyerAllocation[];
@@ -48,7 +49,7 @@ export function SplitBuyerTable({ allocations, targetKg = 1000 }: SplitBuyerTabl
                 <td className="py-2.5 capitalize agri-text-secondary">{row.buyerType}</td>
                 <td className="py-2.5 agri-text-primary">{row.allocatedKg} kg</td>
                 <td className="py-2.5 agri-text-secondary">{row.distanceKm} km</td>
-                <td className="py-2.5 agri-text-primary">₹{row.offeredPriceInr.toFixed(2)}</td>
+                <td className="py-2.5 agri-text-primary">{formatInr(row.offeredPriceInr, 2)}</td>
                 <td className="py-2.5">
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
