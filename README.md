@@ -12,7 +12,7 @@
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-10b981.svg)](CONTRIBUTING.md)
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196.svg)](docs/COMMIT_CONVENTIONS.md)
 
-[Architecture](docs/ARCHITECTURE.md) · [API Reference](docs/API_REFERENCE.md) · [Model Card](docs/ML_MODEL_CARD.md) · [Tech Stack & Licenses](docs/LICENSES.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[Architecture](docs/ARCHITECTURE.md) · [API Reference](docs/API_REFERENCE.md) · [Self-Hosting (Caddy)](docs/SELF_HOSTING_CADDY.md) · [Model Card](docs/ML_MODEL_CARD.md) · [Tech Stack & Licenses](docs/LICENSES.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 </div>
 

@@ -1,0 +1,32 @@
+# =============================================================================
+# SupplyShield AI — Example Production Caddyfile (Apache-2.0)
+# Replace app.example.com and api.example.com with your real DNS A/AAAA records.
+# Caddy automatically provisions and renews Let's Encrypt TLS certificates.
+# =============================================================================
+
+app.example.com {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy 127.0.0.1:3000
+}
+
+api.example.com {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Handles REST API (/api/v1/*), OpenAPI (/docs), and WebSocket (/ws/shipments/live)
+	reverse_proxy 127.0.0.1:8000
+}
