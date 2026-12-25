@@ -1,0 +1,24 @@
+# Keep backend Docker build context clean and prevent leaking local secrets/data.
+.git
+.github
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+.coverage
+coverage.xml
+.env
+.env.*
+!.env.example
+apps/web/node_modules
+apps/web/.next
+apps/web/out
+apps/web/tsconfig.tsbuildinfo
+data/local
+data/uploads
+*.sqlite
+*.db
+tests
+docs
