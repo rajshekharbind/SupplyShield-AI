@@ -1,8 +1,15 @@
 """Integration tests for spoilage-risk preview, shipment scoring, and org isolation."""
 
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
+import joblib
+import pytest
 from fastapi.testclient import TestClient
+
+import ml.predictor as predictor_module
+from ml.heuristic import SAFETY_NOTICE
+from ml.schema import FEATURE_NAMES
 
 
 def _register(client: TestClient, slug: str, email: str) -> dict:
@@ -125,3 +132,87 @@ def test_risk_preview_and_shipment_scoring(client: TestClient) -> None:
         ).status_code
         == 403
     )
+
+
+def test_risk_model_info_requires_auth(client: TestClient) -> None:
+    resp = client.get("/api/v1/risk/model-info")
+    assert resp.status_code == 401
+
+
+def test_risk_model_info_heuristic_fallback(
+    client: TestClient,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    org = _register(client, "risk-info-fallback", "fallback@risk.example.com")
+    token = org["tokens"]["access_token"]
+
+    missing_path = tmp_path / "missing_model.joblib"
+    monkeypatch.setattr(predictor_module, "DEFAULT_MODEL_PATH", missing_path)
+    predictor_module._load_bundle.cache_clear()
+
+    resp = client.get("/api/v1/risk/model-info", headers=_hdr(token))
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["model_version"] == "heuristic-v0.1"
+    assert body["dataset_type"] == "synthetic_demo"
+    assert body["is_fallback"] is True
+    assert body["is_safety_guarantee"] is False
+    assert body["feature_names"] == list(FEATURE_NAMES)
+    assert body["disclaimer"] == SAFETY_NOTICE
+
+
+def test_risk_model_info_loaded_artifact(
+    client: TestClient,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    org = _register(client, "risk-info-artifact", "artifact@risk.example.com")
+    token = org["tokens"]["access_token"]
+
+    model_path = tmp_path / "spoilage_model.joblib"
+    joblib.dump(
+        {
+            "model": {"stub": True},
+            "model_version": "xgb-synthetic-v0.1",
+            "feature_names": list(FEATURE_NAMES),
+            "data_source": "synthetic_demo",
+            "is_safety_guarantee": False,
+        },
+        model_path,
+    )
+    monkeypatch.setattr(predictor_module, "DEFAULT_MODEL_PATH", model_path)
+    predictor_module._load_bundle.cache_clear()
+
+    resp = client.get("/api/v1/risk/model-info", headers=_hdr(token))
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["model_version"] == "xgb-synthetic-v0.1"
+    assert body["dataset_type"] == "synthetic_demo"
+    assert body["is_fallback"] is False
+    assert body["is_safety_guarantee"] is False
+    assert body["feature_names"] == list(FEATURE_NAMES)
+    assert body["disclaimer"] == SAFETY_NOTICE
+
+
+def test_risk_model_info_corrupt_artifact_falls_back(
+    client: TestClient,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    org = _register(client, "risk-info-corrupt", "corrupt@risk.example.com")
+    token = org["tokens"]["access_token"]
+
+    corrupt_path = tmp_path / "corrupt_model.joblib"
+    corrupt_path.write_text("not-a-valid-joblib-binary", encoding="utf-8")
+    monkeypatch.setattr(predictor_module, "DEFAULT_MODEL_PATH", corrupt_path)
+    predictor_module._load_bundle.cache_clear()
+
+    resp = client.get("/api/v1/risk/model-info", headers=_hdr(token))
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["model_version"] == "heuristic-v0.1"
+    assert body["dataset_type"] == "synthetic_demo"
+    assert body["is_fallback"] is True
+    assert body["is_safety_guarantee"] is False
+    assert body["disclaimer"] == SAFETY_NOTICE

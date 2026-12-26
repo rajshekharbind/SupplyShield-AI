@@ -29,6 +29,15 @@ class SpoilageScoreResult(BaseModel):
     disclaimer: str
 
 
+class RiskModelInfoResponse(BaseModel):
+    model_version: str
+    dataset_type: str
+    is_fallback: bool
+    is_safety_guarantee: bool = False
+    feature_names: list[str]
+    disclaimer: str
+
+
 class SpoilagePredictionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

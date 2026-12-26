@@ -10,12 +10,29 @@ from app.db.mixins import utc_now
 from app.models.catalog import Product
 from app.models.telemetry import SensorReading, SpoilagePrediction
 from app.models.tenancy import User
-from app.schemas.risk import SpoilagePreviewRequest, SpoilageScoreResult
+from app.schemas.risk import (
+    RiskModelInfoResponse,
+    SpoilagePreviewRequest,
+    SpoilageScoreResult,
+)
 from app.services.anomaly_detector import compute_delay_minutes
 from app.services.audit_service import record_audit_event
 from app.services.shipment_service import _load_shipment_or_raise
-from ml.predictor import predict_spoilage_risk
+from ml.predictor import get_active_model_info, predict_spoilage_risk
 from ml.schema import GRADE_SCORES, resolve_product_profile
+
+
+def get_risk_model_info() -> RiskModelInfoResponse:
+    """Return active ML model metadata (or heuristic fallback) with safety disclaimer."""
+    info = get_active_model_info()
+    return RiskModelInfoResponse(
+        model_version=info["model_version"],
+        dataset_type=info["dataset_type"],
+        is_fallback=info["is_fallback"],
+        is_safety_guarantee=False,
+        feature_names=info["feature_names"],
+        disclaimer=info["disclaimer"],
+    )
 
 
 def build_features_from_preview(payload: SpoilagePreviewRequest) -> dict[str, float]:

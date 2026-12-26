@@ -6,18 +6,31 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.models.tenancy import User
 from app.schemas.risk import (
+    RiskModelInfoResponse,
     SpoilagePredictionResponse,
     SpoilagePreviewRequest,
     SpoilageScoreResult,
 )
 from app.security.dependencies import get_current_user
 from app.services.risk_service import (
+    get_risk_model_info,
     list_shipment_risk_history,
     score_and_persist_shipment_risk,
     score_preview,
 )
 
 router = APIRouter(tags=["risk"])
+
+
+@router.get(
+    "/risk/model-info",
+    response_model=RiskModelInfoResponse,
+    summary="Expose active spoilage-risk ML model metadata and safety disclaimer",
+)
+def get_model_info(
+    _current_user: User = Depends(get_current_user),
+) -> RiskModelInfoResponse:
+    return get_risk_model_info()
 
 
 @router.post(
