@@ -46,6 +46,7 @@ Interactive OpenAPI Docs: `http://127.0.0.1:8000/docs`
 ## Spoilage Risk, Matching, Routing & Weather
 | Method | Endpoint | Auth / Role | Purpose |
 | :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/risk/model-info` | Any auth | Active ML model version (or fallback), dataset type, and safety disclaimer |
 | `POST` | `/api/v1/risk/preview` | Any auth | Stateless what-if relative spoilage score |
 | `POST` | `/api/v1/shipments/{id}/risk/score` | Same org | Score & persist shipment prediction (`is_safety_guarantee=false`) |
 | `GET` | `/api/v1/shipments/{id}/risk/history` | Same org | Prediction history |

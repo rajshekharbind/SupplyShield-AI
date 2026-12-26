@@ -17,8 +17,41 @@ def _load_bundle(model_path_str: str) -> dict[str, Any] | None:
     path = Path(model_path_str)
     if not path.exists():
         return None
-    bundle = joblib.load(path)
+    try:
+        bundle = joblib.load(path)
+    except Exception:
+        return None
     return bundle if isinstance(bundle, dict) and "model" in bundle else None
+
+
+def get_active_model_info(*, model_path: Path | None = None) -> dict[str, Any]:
+    """Return metadata for the active spoilage-risk model or heuristic fallback."""
+    resolved_path = DEFAULT_MODEL_PATH if model_path is None else model_path
+    bundle = _load_bundle(str(resolved_path))
+    if bundle is None:
+        return {
+            "model_version": "heuristic-v0.1",
+            "dataset_type": "synthetic_demo",
+            "is_fallback": True,
+            "is_safety_guarantee": False,
+            "feature_names": list(FEATURE_NAMES),
+            "disclaimer": SAFETY_NOTICE,
+        }
+
+    raw_features = bundle.get("feature_names")
+    feature_names = (
+        [str(name) for name in raw_features]
+        if isinstance(raw_features, (list, tuple))
+        else list(FEATURE_NAMES)
+    )
+    return {
+        "model_version": str(bundle.get("model_version", "ml-v0.1")),
+        "dataset_type": str(bundle.get("data_source", "synthetic_demo")),
+        "is_fallback": False,
+        "is_safety_guarantee": False,
+        "feature_names": feature_names,
+        "disclaimer": SAFETY_NOTICE,
+    }
 
 
 def predict_spoilage_risk(
