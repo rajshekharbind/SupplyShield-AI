@@ -34,6 +34,8 @@ Only ports **22** (SSH), **80** (ACME HTTP-01 challenge), and **443** (HTTPS) sh
 
 Point DNS `A`/`AAAA` records for `app.example.com` and `api.example.com` to your VPS IP before starting Caddy.
 
+For per-service RAM estimates, daily telemetry storage growth formulas, and multi-worker PostgreSQL connection math, see [Performance & Capacity Sizing Guide](CAPACITY_SIZING.md).
+
 ---
 
 ## 3. Firewall & Base Packages
