@@ -12,3 +12,12 @@ PYTHONPATH=backend python -m app.db.seed
 uvicorn app.main:app --app-dir backend --reload --port 8000
 ```
 Interactive OpenAPI docs: `http://127.0.0.1:8000/docs`
+
+## Slow-request warnings
+
+Set `SLOW_REQUEST_THRESHOLD_MS` in the environment or `.env` to configure the
+HTTP request latency budget (default: 1000 milliseconds; non-negative).
+Responses exceeding the budget emit a structured WARNING with the method, URL
+path (without query parameters), status code, elapsed milliseconds, and request
+ID. Equal-to-threshold requests are not warned; a zero threshold warns on any
+positive elapsed time. Normal request-ID and process-time headers are unchanged.

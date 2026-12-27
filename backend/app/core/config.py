@@ -48,6 +48,7 @@ class Settings(BaseSettings):
 
     # Logging
     log_level: str = "INFO"
+    slow_request_threshold_ms: int = Field(default=1000, ge=0)
 
     @property
     def cors_origin_list(self) -> list[str]:

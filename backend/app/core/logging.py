@@ -19,9 +19,13 @@ class JsonLogFormatter(logging.Formatter):
             "logger": record.name,
             "message": record.getMessage(),
         }
-        req_id = request_id_ctx.get()
+        req_id = getattr(record, "request_id", None) or request_id_ctx.get()
         if req_id:
             payload["request_id"] = req_id
+        # Allowlist request metadata instead of serializing arbitrary log-record extras.
+        for field in ("method", "path", "status_code", "elapsed_ms"):
+            if hasattr(record, field):
+                payload[field] = getattr(record, field)
         if record.exc_info:
             payload["exception"] = self.formatException(record.exc_info)
         return json.dumps(payload, default=str)
