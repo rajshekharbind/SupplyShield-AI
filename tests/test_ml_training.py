@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from ml.predictor import predict_spoilage_risk
 from ml.train import train_and_evaluate
 
@@ -53,3 +55,28 @@ def test_train_evaluate_and_predict_roundtrip(tmp_path: Path) -> None:
     fallback = predict_spoilage_risk(high_feat, model_path=tmp_path / "missing.joblib")
     assert fallback["model_version"] == "heuristic-v0.1"
     assert fallback["is_safety_guarantee"] is False
+
+
+def test_predict_missing_features() -> None:
+    #Verify that missing features raise a ValueError
+    features = {
+        "product_code": 0.0,
+        "temp_mean_c": 12.0,
+        "delay_hours": 5.0,
+    }
+    expected_missing = [
+            "temp_max_c",
+            "temp_excess_deg_hrs",
+            "humidity_mean_pct",
+            "humidity_deviation_pct",
+            "travel_hours",
+            "harvest_age_hours",
+            "reefer_fault",
+            "initial_grade_score",
+        ]
+    with pytest.raises(ValueError) as exc_info:
+        predict_spoilage_risk(features)
+    error_message = str(exc_info.value)
+    for feature_name in expected_missing:
+        assert feature_name in error_message
+

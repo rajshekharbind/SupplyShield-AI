@@ -60,6 +60,13 @@ def predict_spoilage_risk(
     model_path: Path = DEFAULT_MODEL_PATH,
 ) -> dict[str, Any]:
     """Score relative spoilage risk using trained artifact or heuristic fallback."""
+    missing_features = []
+    for feature_name in FEATURE_NAMES:
+        if feature_name not in features:
+            missing_features.append(feature_name)
+    if missing_features:
+        raise ValueError(f"Missing features: {', '.join(missing_features)}")
+
     heuristic_out = compute_heuristic_risk(features)
     bundle = _load_bundle(str(model_path))
     if bundle is None:
