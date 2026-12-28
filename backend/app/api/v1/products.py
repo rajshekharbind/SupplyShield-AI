@@ -11,6 +11,7 @@ from app.models.catalog import Product
 from app.models.tenancy import User
 from app.schemas.products import ProductCreateRequest, ProductResponse
 from app.security.dependencies import get_current_user, require_roles
+from app.services.audit_service import record_audit_event
 
 router = APIRouter(prefix="/products", tags=["products"])
 
@@ -32,7 +33,7 @@ def list_products(
 )
 def create_product(
     payload: ProductCreateRequest,
-    _current_user: User = Depends(require_roles(UserRole.OPS_ADMIN)),
+    current_user: User = Depends(require_roles(UserRole.OPS_ADMIN)),
     db: Session = Depends(get_db),
 ) -> ProductResponse:
     if db.scalar(select(Product).where(Product.name == payload.name.strip())):
@@ -43,6 +44,15 @@ def create_product(
     product = Product(**payload.model_dump())
     product.name = payload.name.strip()
     db.add(product)
+    db.flush()
+    record_audit_event(
+        db,
+        organization_id=current_user.organization_id,
+        actor_user_id=current_user.id,
+        action="product.created",
+        entity_type="product",
+        entity_id=product.id,
+    )
     db.commit()
     db.refresh(product)
     return ProductResponse.model_validate(product)
