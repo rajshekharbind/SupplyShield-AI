@@ -25,6 +25,11 @@ def test_simulator_deterministic_and_schema_valid() -> None:
         assert parsed.data_source.value == "synthetic_demo"
 
 
+def test_simulator_rejects_unknown_scenario() -> None:
+    with pytest.raises(ValueError, match=r"Unsupported scenario 'unknown'"):
+        generate_telemetry_frames(steps=3, scenario="unknown")
+
+
 @pytest.mark.parametrize("scenario", ["normal", "gradual_drift", "reefer_fault", "traffic_delay"])
 def test_simulator_scenarios_behave_as_expected(scenario: str) -> None:
     frames = generate_telemetry_frames(steps=12, scenario=scenario, seed=42)

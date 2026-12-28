@@ -7,6 +7,7 @@ from typing import Any, Literal
 from simulators.corridors import BIHAR_PATNA_CORRIDOR, Waypoint, interpolate_corridor
 
 SimulationScenario = Literal["normal", "gradual_drift", "reefer_fault", "traffic_delay"]
+SUPPORTED_SCENARIOS = ("normal", "gradual_drift", "reefer_fault", "traffic_delay")
 
 
 def generate_telemetry_frames(
@@ -23,6 +24,9 @@ def generate_telemetry_frames(
     """Produce telemetry dicts compatible with `POST /api/v1/shipments/{id}/telemetry`."""
     if steps < 1:
         raise ValueError("steps must be >= 1")
+    if scenario not in SUPPORTED_SCENARIOS:
+        supported = ", ".join(SUPPORTED_SCENARIOS)
+        raise ValueError(f"Unsupported scenario {scenario!r}. Supported scenarios: {supported}.")
 
     rng = random.Random(seed)
     t0 = start_time or datetime(2026, 12, 22, 6, 0, tzinfo=timezone.utc)
