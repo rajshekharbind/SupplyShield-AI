@@ -1,6 +1,6 @@
 """Pydantic schemas for perishable product catalog."""
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.db.enums import TempZone
 
@@ -14,6 +14,14 @@ class ProductCreateRequest(BaseModel):
     optimal_humidity_min_pct: float = Field(default=60.0, ge=0.0, le=100.0)
     optimal_humidity_max_pct: float = Field(default=95.0, ge=0.0, le=100.0)
     typical_shelf_life_hours: int = Field(gt=0, le=8760)
+
+    @model_validator(mode="after")
+    def validate_ranges(self) -> "ProductCreateRequest":
+        if self.optimal_temp_min_c >= self.optimal_temp_max_c:
+            raise ValueError("Minimum temperature must be below maximum temperature.")
+        if self.optimal_humidity_min_pct > self.optimal_humidity_max_pct:
+            raise ValueError("Minimum humidity cannot exceed maximum humidity.")
+        return self
 
 
 class ProductResponse(BaseModel):
