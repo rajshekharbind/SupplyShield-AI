@@ -34,7 +34,7 @@ Interactive OpenAPI Docs: `http://127.0.0.1:8000/docs`
 | Method | Endpoint | Auth / Role | Purpose |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/v1/products` | Any auth | List perishable product specs |
-| `POST` | `/api/v1/products` | `ops_admin` | Add product spec |
+| `POST` | `/api/v1/products` | `ops_admin` | Add product spec and record `product.created`. Temperature min must be below max. Humidity min may equal max. Invalid ranges return 422. |
 | `GET` | `/api/v1/shipments` | Any auth | List org shipments (optional `?status=`) |
 | `POST` | `/api/v1/shipments` | `ops_admin`, `farmer` | Create shipment + items |
 | `GET` | `/api/v1/shipments/{id}` | Same org | Detail + latest GPS & sensor reading |
