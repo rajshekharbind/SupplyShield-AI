@@ -148,8 +148,7 @@ def test_shipment_org_isolation_and_rbac(client: TestClient) -> None:
     shipment = shipment_resp.json()
 
     assert (
-        client.get(f"/api/v1/shipments/{shipment['id']}", headers=_hdr(token_b)).status_code
-        == 403
+        client.get(f"/api/v1/shipments/{shipment['id']}", headers=_hdr(token_b)).status_code == 403
     )
     assert client.get("/api/v1/shipments", headers=_hdr(token_b)).json() == []
 
@@ -177,3 +176,40 @@ def test_shipment_org_isolation_and_rbac(client: TestClient) -> None:
         ).status_code
         == 403
     )
+
+
+def test_product_bands_and_creation_audit(client: TestClient) -> None:
+    admin = _register_admin(client, "product-test", "admin@product-test.example.com")
+    headers = _hdr(admin["tokens"]["access_token"])
+    product = {
+        "name": "Demo product",
+        "category": "test",
+        "temp_zone": "cool",
+        "optimal_temp_min_c": 2.0,
+        "optimal_temp_max_c": 5.0,
+        "optimal_humidity_min_pct": 70.0,
+        "optimal_humidity_max_pct": 70.0,
+        "typical_shelf_life_hours": 48,
+    }
+    for invalid in (
+        {"optimal_temp_min_c": 5.0},
+        {"optimal_temp_min_c": 6.0},
+        {"optimal_humidity_max_pct": 69.0},
+    ):
+        response = client.post("/api/v1/products", headers=headers, json=product | invalid)
+        assert response.status_code == 422, response.text
+
+    created = client.post("/api/v1/products", headers=headers, json=product)
+    assert created.status_code == 201, created.text
+    duplicate = client.post("/api/v1/products", headers=headers, json=product)
+    assert duplicate.status_code == 409
+
+    response = client.get(
+        "/api/v1/audit-logs", headers=headers, params={"action": "product.created"}
+    )
+    assert response.status_code == 200
+    (event,) = response.json()
+    assert event["entity_type"] == "product"
+    assert event["entity_id"] == created.json()["id"]
+    assert event["organization_id"] == admin["organization"]["id"]
+    assert event["actor_user_id"] == admin["user"]["id"]
