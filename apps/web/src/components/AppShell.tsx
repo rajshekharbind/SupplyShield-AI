@@ -19,6 +19,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-emerald-700 focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
+      >
+        Skip to main content
+      </a>
       <header
         className="sticky top-0 z-30 border-b agri-border backdrop-blur-md"
         style={{ background: "var(--bg-header)" }}
@@ -38,7 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </Link>
 
-          <nav className="flex flex-wrap items-center gap-1">
+          <nav aria-label="Primary navigation" className="flex flex-wrap items-center gap-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = pathname === item.href;
@@ -46,13 +52,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? "page" : undefined}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                     active
                       ? "bg-emerald-600/15 text-emerald-800 ring-1 ring-emerald-600/35 dark:text-emerald-300"
                       : "agri-text-secondary hover:bg-emerald-600/10"
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon aria-hidden="true" className="h-3.5 w-3.5" />
                   {item.label}
                 </Link>
               );
@@ -72,7 +79,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6">{children}</main>
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6">{children}</main>
 
       <footer
         className="border-t agri-border px-6 py-3 text-center text-[11px] agri-text-muted backdrop-blur-sm"
