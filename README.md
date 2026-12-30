@@ -68,6 +68,11 @@ uvicorn app.main:app --app-dir backend --reload --port 8000
 Open `http://127.0.0.1:8000/docs` for interactive OpenAPI documentation.  
 Local demo login seeded by `app.db.seed`: `ops-admin@supplyshield.example.com` (dev-only password constant in `backend/app/db/seed.py`).
 
+`predict_spoilage_risk` returns `fallback_used: false` for trained predictions and
+`fallback_used: true` for heuristic results. A missing, unreadable or malformed
+artifact triggers a warning with `model_path`, `load_error` and `fallback_used`.
+Cached failures do not repeat the warning until the next load attempt.
+
 ### 2. Frontend Command Center (Next.js 15 + MapLibre + OpenFreeMap)
 ```bash
 cd apps/web

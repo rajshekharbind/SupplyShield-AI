@@ -1,5 +1,6 @@
 """Inference wrapper with trained-artifact loading and safe heuristic fallback."""
 
+import logging
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -11,17 +12,28 @@ from ml.heuristic import SAFETY_NOTICE, compute_heuristic_risk
 from ml.schema import FEATURE_NAMES, score_to_risk_level
 from ml.train import DEFAULT_MODEL_PATH
 
+logger = logging.getLogger(__name__)
+
 
 @lru_cache(maxsize=4)
 def _load_bundle(model_path_str: str) -> dict[str, Any] | None:
-    path = Path(model_path_str)
-    if not path.exists():
-        return None
+    """Log once per failed load, caching both successful and fallback results."""
     try:
-        bundle = joblib.load(path)
-    except Exception:
-        return None
-    return bundle if isinstance(bundle, dict) and "model" in bundle else None
+        bundle = joblib.load(Path(model_path_str))
+    except Exception as exc:
+        reason = f"{type(exc).__name__}: {exc}"
+    else:
+        if isinstance(bundle, dict) and "model" in bundle:
+            return bundle
+        reason = "Invalid artifact: expected a dictionary with a model key"
+
+    logger.warning(
+        "Using heuristic spoilage risk for %s: %s",
+        model_path_str,
+        reason,
+        extra={"model_path": model_path_str, "load_error": reason, "fallback_used": True},
+    )
+    return None
 
 
 def get_active_model_info(*, model_path: Path | None = None) -> dict[str, Any]:
@@ -70,7 +82,7 @@ def predict_spoilage_risk(
     heuristic_out = compute_heuristic_risk(features)
     bundle = _load_bundle(str(model_path))
     if bundle is None:
-        return heuristic_out
+        return {**heuristic_out, "fallback_used": True}
 
     model = bundle["model"]
     ordered = np.array([[float(features[name]) for name in FEATURE_NAMES]], dtype=float)
@@ -79,6 +91,7 @@ def predict_spoilage_risk(
 
     return {
         "risk_score": risk_score,
+        "fallback_used": False,
         "risk_level": score_to_risk_level(risk_score),
         "estimated_window_hours": heuristic_out["estimated_window_hours"],
         "model_version": str(bundle.get("model_version", "ml-v0.1")),

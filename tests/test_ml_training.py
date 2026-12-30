@@ -1,11 +1,14 @@
 """Tests for spoilage ML training, evaluation metrics, and safe inference fallback."""
+import logging
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pytest
 
 import ml.train as train_module
-from ml.predictor import predict_spoilage_risk
+from ml.predictor import _load_bundle, predict_spoilage_risk
+from ml.schema import FEATURE_NAMES
 from ml.train import train_and_evaluate
 
 
@@ -49,6 +52,7 @@ def test_train_evaluate_and_predict_roundtrip(tmp_path: Path) -> None:
     high_pred = predict_spoilage_risk(high_feat, model_path=model_path)
 
     assert high_pred["risk_score"] > low_pred["risk_score"] + 40.0
+    assert low_pred["fallback_used"] is False
     assert low_pred["is_safety_guarantee"] is False
     assert high_pred["is_safety_guarantee"] is False
 
@@ -56,6 +60,39 @@ def test_train_evaluate_and_predict_roundtrip(tmp_path: Path) -> None:
     fallback = predict_spoilage_risk(high_feat, model_path=tmp_path / "missing.joblib")
     assert fallback["model_version"] == "heuristic-v0.1"
     assert fallback["is_safety_guarantee"] is False
+
+
+@pytest.mark.parametrize("case", ["missing", "corrupt", "invalid_bundle"])
+def test_fallback_warns_once_per_load(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, case: str
+) -> None:
+    path = tmp_path / "spoilage_model.joblib"
+    if case == "corrupt":
+        path.write_bytes(b"not a joblib file")
+    elif case == "invalid_bundle":
+        joblib.dump({}, path)
+
+    features = dict.fromkeys(FEATURE_NAMES, 0.0)
+    caplog.set_level(logging.WARNING, logger="ml.predictor")
+    for _ in range(2):
+        result = predict_spoilage_risk(features, model_path=path)
+        assert result["fallback_used"] is True
+        assert result["model_version"] == "heuristic-v0.1"
+
+    records = [r for r in caplog.records if r.name == "ml.predictor"]
+    assert len(records) == 1
+    warning = records[0]
+    assert warning.levelno == logging.WARNING
+    assert warning.model_path == str(path)
+    assert warning.fallback_used is True
+    assert warning.load_error
+    if case == "missing":
+        assert "FileNotFoundError" in warning.load_error
+
+    caplog.clear()
+    _load_bundle.cache_clear()
+    predict_spoilage_risk(features, model_path=path)
+    assert sum(r.name == "ml.predictor" for r in caplog.records) == 1
 
 
 def test_predict_missing_features() -> None:
