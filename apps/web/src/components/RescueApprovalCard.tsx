@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, CheckCircle2, Eye, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Eye, WifiOff, XCircle } from "lucide-react";
 import type { RescueOption } from "@/lib/types";
+import { useOnlineStatus } from "@/lib/connectivity";
 import { RiskScorePill } from "./RiskScorePill";
 import { formatInr } from "@/lib/format";
 
@@ -15,6 +16,7 @@ export function RescueApprovalCard({
   options,
   caseCode = "RC-1042",
 }: RescueApprovalCardProps) {
+  const isOnline = useOnlineStatus();
   const [selectedId, setSelectedId] = useState(options[0]?.id ?? "");
   const [decision, setDecision] = useState<"pending" | "approved" | "review" | "rejected">(
     "pending"
@@ -84,11 +86,32 @@ export function RescueApprovalCard({
         </div>
       ) : null}
 
+      {!isOnline ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-start gap-2 rounded-lg border border-amber-600/40 bg-amber-500/15 px-3 py-2 text-[11px] text-amber-950 dark:border-amber-500/40 dark:bg-amber-950/60 dark:text-amber-100"
+        >
+          <WifiOff
+            aria-hidden="true"
+            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-300"
+          />
+          <span>
+            Live connection required. Approve and Reject are paused while offline — reconnect and
+            retry to record a verified decision.
+          </span>
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-3 gap-2 pt-1">
         <button
           type="button"
+          disabled={!isOnline}
+          title={
+            isOnline ? "Approve selected rescue option" : "Reconnect to backend before approving"
+          }
           onClick={() => setDecision("approved")}
-          className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-600"
+          className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <CheckCircle2 className="h-3.5 w-3.5" />
           Approve
@@ -103,8 +126,12 @@ export function RescueApprovalCard({
         </button>
         <button
           type="button"
+          disabled={!isOnline}
+          title={
+            isOnline ? "Reject selected rescue option" : "Reconnect to backend before rejecting"
+          }
           onClick={() => setDecision("rejected")}
-          className="inline-flex items-center justify-center gap-1 rounded-lg border border-red-600/40 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-700 transition hover:bg-red-500/20 dark:text-red-300"
+          className="inline-flex items-center justify-center gap-1 rounded-lg border border-red-600/40 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-700 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:text-red-300"
         >
           <XCircle className="h-3.5 w-3.5" />
           Reject
